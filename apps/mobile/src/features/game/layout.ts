@@ -27,6 +27,9 @@ const DROP_STEP = 2 * DISC_R + GAP_Y + 4;
 const MAX_DROP_STEPS = 5;
 const PAD = 12;
 const LABEL_SPACE = 16;
+/** Room under a pivot for its state badge (see stateBadge). */
+const BADGE_SPACE = 24;
+const BADGE_HALF_WIDTH = 9;
 
 export interface LayoutNode {
   readonly kind: 'bar' | 'leaf';
@@ -148,6 +151,8 @@ export function computeLayout(root: MobileNode, target: FitTarget = DEFAULT_TARG
       const contour = [
         // The bar itself, its arm labels above it, and its tilt allowance.
         { top: -lift - LABEL_SPACE, bottom: lift + 3, left: -armL - 3, right: armR + 3 },
+        // The balanced or unbalanced badge under the pivot.
+        { top: 0, bottom: lift + BADGE_SPACE, left: -BADGE_HALF_WIDTH, right: BADGE_HALF_WIDTH },
         ...shift(left, -armL, 0, armL * sinMax),
         ...shift(right, armR, 0, armR * sinMax),
       ];
@@ -293,4 +298,38 @@ export function hangToFill(layout: BoardLayout, height: number): BoardLayout {
   if (!(extra > 0)) return layout;
   const nodes = layout.nodes.map((n, i) => (i === 0 ? { ...n, string: n.string + extra } : n));
   return { ...layout, nodes, height };
+}
+
+export interface StateBadge {
+  /** How to join the mark's points: a connected check, or two separate strokes. */
+  readonly mode: 'polygon' | 'lines' | null;
+  readonly mark: readonly { x: number; y: number }[];
+  readonly radius: number;
+  /** Distance below the pivot to the badge centre. */
+  readonly offset: number;
+}
+
+/**
+ * Badge drawn under a bar's pivot once all its hooks are filled: a check for
+ * balanced, a cross for unbalanced, nothing while incomplete. Mark points are
+ * relative to the badge centre.
+ */
+export function stateBadge(state: 'incomplete' | 'balanced' | 'unbalanced'): StateBadge {
+  const base = { radius: 7, offset: 15 };
+  if (state === 'balanced') {
+    return { ...base, mode: 'polygon', mark: [{ x: -3.5, y: 0 }, { x: -1, y: 2.5 }, { x: 3.5, y: -2.5 }] };
+  }
+  if (state === 'unbalanced') {
+    return {
+      ...base,
+      mode: 'lines',
+      mark: [
+        { x: -2.5, y: -2.5 },
+        { x: 2.5, y: 2.5 },
+        { x: 2.5, y: -2.5 },
+        { x: -2.5, y: 2.5 },
+      ],
+    };
+  }
+  return { ...base, mode: null, mark: [] };
 }
