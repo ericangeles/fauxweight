@@ -9,8 +9,29 @@ weights are real. React Native (Expo) app plus a pure TypeScript puzzle engine.
 
 ```
 packages/engine/   @fauxweight/engine: rng, model, generator, solver, uniqueness
-apps/mobile/       Expo app (not created yet)
+apps/mobile/       @fauxweight/mobile: Expo app (Expo Router, Skia, Reanimated, Zustand)
 ```
+
+## Run the app
+
+```
+pnpm install
+pnpm mobile          # starts the Expo dev server
+```
+
+Then either:
+
+- **Your phone:** install **Expo Go** from the App Store or Google Play and scan
+  the QR code. Phone and Mac must be on the same Wi-Fi.
+- **iOS Simulator:** press `i` (needs Xcode).
+- **Android emulator:** press `a` (needs Android Studio).
+
+Everything the app uses ships inside Expo Go, so no native build is needed yet.
+
+## Checks
+
+From the repo root: `pnpm test` and `pnpm typecheck` run both packages.
+In `apps/mobile`: `pnpm doctor` runs Expo's project health checks.
 
 ## Engine commands
 
