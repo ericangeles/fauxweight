@@ -1,5 +1,6 @@
 import { generateLevel, type MobileNode, type Puzzle } from '@fauxweight/engine';
-import { DISC_R, MAX_TILT, computeLayout, computeScene, discCenter, hitLeaf } from '../src/features/game/layout';
+import { DISC_R, MAX_TILT, armTicks, computeLayout, computeScene, discCenter, hitLeaf } from '../src/features/game/layout';
+import { coachMessage } from '../src/features/game/coach';
 import { barStates, targetAngles } from '../src/features/game/physics';
 import * as S from '../src/features/game/session';
 
@@ -127,5 +128,67 @@ describe('session', () => {
     expect(S.usedTray(S.sanitizePlacements(p, dupes)).size).toBe(1);
     const outOfRange = p.givens.map(() => 999);
     expect(S.sanitizePlacements(p, outOfRange)).toEqual(S.emptyPlacements(p));
+  });
+});
+
+describe('arm ticks', () => {
+  it('marks every unit from the pivot to each end', () => {
+    const ends = { px: 0, py: 0, lx: -30, ly: 0, rx: 20, ry: 0 };
+    expect(armTicks(ends, 3, 2)).toEqual([
+      { x: -10, y: 0 },
+      { x: -20, y: 0 },
+      { x: -30, y: 0 },
+      { x: 10, y: 0 },
+      { x: 20, y: 0 },
+    ]);
+  });
+
+  it('follows the bar when it tilts', () => {
+    const ends = { px: 0, py: 0, lx: -10, ly: -5, rx: 10, ry: 5 };
+    expect(armTicks(ends, 1, 2).at(-1)).toEqual({ x: 10, y: 5 });
+    expect(armTicks(ends, 1, 2)[1]).toEqual({ x: 5, y: 2.5 });
+  });
+});
+
+describe('coach', () => {
+  const at = (level: number, weights: (number | null)[], selected = false) => {
+    const puzzle = generateLevel(level);
+    const solved = weights.every((w) => w != null) && weights.every((w, i) => w === puzzle.solution[i]);
+    return coachMessage({ level, puzzle, weights, selected, solved });
+  };
+
+  it('only coaches the tutorial levels', () => {
+    for (const level of [4, 5, 7, 9, 50]) {
+      expect(at(level, generateLevel(level).givens.map(() => null))).toBeNull();
+    }
+  });
+
+  it('walks level 1 from arm lengths to the balance rule', () => {
+    const p = generateLevel(1);
+    expect(p.root.kind === 'bar' && `${p.root.armL}:${p.root.armR}`).toBe('2:1');
+    expect(at(1, [null, null])).toMatch(/how long each arm is: 2 and 1/);
+    expect(at(1, [null, null], true)).toMatch(/tap one of the two hooks/);
+    expect(at(1, [2, null])).toMatch(/tips toward the heavier side/);
+    expect(at(1, [4, 2])).toMatch(/weight × arm length is equal/);
+    expect(at(1, [2, 4])).toBe('2 × 2 = 4 × 1. Both sides match.');
+  });
+
+  it('shows the math on level 2 once both hooks are filled', () => {
+    expect(at(2, [null, null])).toMatch(/heavier weight goes on the shorter arm/);
+    expect(at(2, [2, 4])).toBe('Left: 2 × 1 = 2.  Right: 4 × 2 = 8. Make them match.');
+    expect(at(2, [4, 2])).toBe('4 × 1 = 2 × 2. Both sides match.');
+  });
+
+  it('explains nested bars on level 3', () => {
+    expect(at(3, [null, null, null])).toMatch(/carries everything hanging below it/);
+    expect(at(3, [2, 4, 2])).toMatch(/^Top bar: Left: 6 × 1 = 6\.  Right: 2 × 1 = 2\./);
+    expect(at(3, [2, 2, 4])).toBe('Top bar: 4 × 1 = 4 × 1. Both sides match.');
+  });
+
+  it('introduces fakes on level 8 and leaves the reveal to the solved screen', () => {
+    const p = generateLevel(8);
+    expect(at(8, p.givens.map(() => null))).toMatch(/one weight in the tray is fake/);
+    expect(at(8, [...p.solution])).toBeNull();
+    expect(at(8, [5, 4, 2, 6])).toMatch(/Maybe the fake weight is on a hook/);
   });
 });

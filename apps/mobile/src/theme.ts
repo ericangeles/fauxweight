@@ -14,6 +14,7 @@ export const colors = {
   selected: '#2F6FD6',
   white: '#FFFFFF',
   card: '#FBF8F2',
+  tick: '#F6F1E7',
   cardBorder: '#E3DACB',
 } as const;
 

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Board } from '../features/game/Board';
+import { coachMessage } from '../features/game/coach';
 import { isComplete, sanitizePlacements, usedTray, weightsOf } from '../features/game/session';
 import { useGame, useHydrated } from '../features/game/store';
 import { Tray } from '../features/game/Tray';
@@ -23,6 +24,8 @@ export default function Play() {
   const weights = useMemo(() => weightsOf(puzzle, placements), [puzzle, placements]);
   const used = useMemo(() => usedTray(placements), [placements]);
   const solved = useMemo(() => isComplete(puzzle, placements), [puzzle, placements]);
+
+  const coach = coachMessage({ level, puzzle, weights, selected: selected != null, solved });
 
   const openHooks = puzzle.givens.filter((g) => g == null).length;
   const fakes = puzzle.tray.length - openHooks;
@@ -78,6 +81,13 @@ export default function Play() {
           />
         )}
       </View>
+
+      {coach != null && (
+        <View style={styles.coach} testID="coach" accessibilityLiveRegion="polite">
+          <Text style={styles.coachLabel}>HOW IT WORKS</Text>
+          <Text style={styles.coachText}>{coach}</Text>
+        </View>
+      )}
 
       <View style={styles.bottom}>
         {solved ? (
@@ -135,6 +145,19 @@ const styles = StyleSheet.create({
   level: { fontSize: 17, fontWeight: '700', color: colors.ink },
   boardArea: { flex: 1, paddingHorizontal: 8 },
   bottom: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 8, gap: 14, minHeight: 150 },
+  coach: {
+    marginHorizontal: 20,
+    marginBottom: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardBorder,
+    gap: 3,
+  },
+  coachLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5, color: colors.wood },
+  coachText: { fontSize: 15, lineHeight: 21, color: colors.ink },
   hint: { textAlign: 'center', color: colors.muted, fontSize: 14 },
   solved: { alignItems: 'center', gap: 10 },
   solvedTitle: { fontSize: 26, fontWeight: '800', color: colors.balanced },

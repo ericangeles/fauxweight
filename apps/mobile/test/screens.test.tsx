@@ -155,6 +155,31 @@ describe('Play screen', () => {
     expect(screen.getByText(`You found the fake: ${p.decoys[0]}`)).toBeOnTheScreen();
   });
 
+  it('coaches level 1 and updates as the player moves', async () => {
+    await openPlay(1);
+    expect(screen.getByTestId('coach')).toHaveTextContent(/how long each arm is/);
+    await fireEvent.press(screen.getAllByTestId('tray-chip')[0]!);
+    await fireEvent.press(screen.getByTestId('hook-0'));
+    expect(screen.getByTestId('coach')).toHaveTextContent(/tips toward the heavier side/);
+  });
+
+  it('shows the winning equation when a tutorial level is solved', async () => {
+    await openPlay(1);
+    await solveThroughUi(generateLevel(1));
+    expect(await screen.findByText('Balanced')).toBeOnTheScreen();
+    expect(screen.getByText('2 × 2 = 4 × 1. Both sides match.')).toBeOnTheScreen();
+  });
+
+  it('introduces fakes on level 8', async () => {
+    await openPlay(8);
+    expect(screen.getByTestId('coach')).toHaveTextContent(/one weight in the tray is fake/);
+  });
+
+  it('stops coaching after the tutorial', async () => {
+    await openPlay(4);
+    expect(screen.queryByTestId('coach')).toBeNull();
+  });
+
   it('says nothing about fakes before level 8', async () => {
     await openPlay(7);
     expect(screen.queryByText(/fake/)).toBeNull();

@@ -260,3 +260,24 @@ export function hitLeaf(layout: BoardLayout, scene: readonly number[], x: number
   });
   return best;
 }
+
+/**
+ * Unit marks along a bar: for an arm of n units, points at 1/n, 2/n ... n/n of
+ * the way from the pivot to the arm's end. `ends` is the bar's pivot and end
+ * points at its current angle.
+ */
+export function armTicks(
+  ends: { px: number; py: number; lx: number; ly: number; rx: number; ry: number },
+  unitsL: number,
+  unitsR: number,
+): { x: number; y: number }[] {
+  'worklet';
+  const out: { x: number; y: number }[] = [];
+  for (let k = 1; k <= unitsL; k++) {
+    out.push({ x: ends.px + ((ends.lx - ends.px) * k) / unitsL, y: ends.py + ((ends.ly - ends.py) * k) / unitsL });
+  }
+  for (let k = 1; k <= unitsR; k++) {
+    out.push({ x: ends.px + ((ends.rx - ends.px) * k) / unitsR, y: ends.py + ((ends.ry - ends.py) * k) / unitsR });
+  }
+  return out;
+}

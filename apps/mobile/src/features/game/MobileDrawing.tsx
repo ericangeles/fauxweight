@@ -5,11 +5,11 @@
  * thread, so the mobile sways and settles without re-rendering React.
  */
 
-import { Circle, Group, Line, Text, matchFont, vec, type SkFont } from '@shopify/react-native-skia';
+import { Circle, Group, Line, Points, Text, matchFont, vec, type SkFont } from '@shopify/react-native-skia';
 import { useEffect, useMemo } from 'react';
 import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { colors, fontFamily } from '../../theme';
-import { DISC_R, computeScene, discCenter, type BoardLayout } from './layout';
+import { DISC_R, armTicks, computeScene, discCenter, type BoardLayout } from './layout';
 import type { BarState } from './physics';
 
 const STIFFNESS = 90;
@@ -183,6 +183,10 @@ function BarView({
       ry: py + node.armR * s,
     };
   });
+  // One dot per unit of arm length, so a 3-long arm shows three steps.
+  const ticks = useDerivedValue(() =>
+    armTicks(ends.value, node.armLUnits, node.armRUnits).map((p) => vec(p.x, p.y)),
+  );
   const left = useDerivedValue(() => vec(ends.value.lx, ends.value.ly));
   const right = useDerivedValue(() => vec(ends.value.rx, ends.value.ry));
   const pivotX = useDerivedValue(() => ends.value.px);
@@ -195,6 +199,7 @@ function BarView({
   return (
     <Group>
       <Line p1={left} p2={right} color={BAR_COLORS[state]} strokeWidth={5} strokeCap="round" />
+      <Points points={ticks} mode="points" color={colors.tick} strokeWidth={3} strokeCap="round" />
       <Circle cx={pivotX} cy={pivotY} r={4} color={colors.ink} />
       <Text x={labelLX} y={labelLY} text={labelL} font={font} color={colors.muted} />
       <Text x={labelRX} y={labelRY} text={labelR} font={font} color={colors.muted} />
