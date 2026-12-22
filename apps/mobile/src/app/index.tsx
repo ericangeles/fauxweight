@@ -1,11 +1,16 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGame, useHydrated } from '../features/game/store';
 import { MobileArt } from '../features/home/MobileArt';
+import { SHOWCASE_FAKE } from '../features/home/showcase';
 import { colors } from '../theme';
 
+/**
+ * Home: the name, one line of rules, and one picture that shows the whole
+ * game. The tutorial in levels 1-3 and 8 teaches the details.
+ */
 export default function Home() {
   const hydrated = useHydrated();
   const level = useGame((s) => s.level);
@@ -22,20 +27,20 @@ export default function Home() {
         <Text style={styles.tagline}>Balance every bar. Spot the fakes.</Text>
       </View>
 
+      {/* The picture and its leftover weight are one group, centred in the free space. */}
       <View
         style={styles.art}
         onLayout={(e) => setArt({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       >
-        {art.width > 0 && <MobileArt width={art.width} height={art.height} />}
-      </View>
+        {art.width > 0 && <MobileArt width={art.width} maxHeight={art.height - LEFTOVER_HEIGHT} />}
 
-      <View style={styles.rules}>
-        <RuleCard icon={<BalanceIcon />} title="Balance every bar">
-          Every bar balances when weight × arm length is equal on both sides.
-        </RuleCard>
-        <RuleCard icon={<FakeIcon />} title="Spot the fakes">
-          Some weights in the tray are fake and belong on no hook.
-        </RuleCard>
+        {/* The weight that fits nowhere: the game's twist, shown rather than told. */}
+        <View style={styles.leftover} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.fake}>
+            <Text style={styles.fakeLabel}>{SHOWCASE_FAKE}</Text>
+          </View>
+          <Text style={styles.leftoverText}>fits nowhere</Text>
+        </View>
       </View>
 
       <View style={styles.footer}>
@@ -56,40 +61,8 @@ export default function Home() {
   );
 }
 
-function RuleCard({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
-  return (
-    <View style={styles.card}>
-      <View style={styles.cardIcon}>{icon}</View>
-      <View style={styles.cardText}>
-        <Text style={styles.cardTitle}>{title}</Text>
-        <Text style={styles.cardBody}>{children}</Text>
-      </View>
-    </View>
-  );
-}
-
-/** A tiny balanced bar: a heavy weight on the short arm, a light one on the long arm. */
-function BalanceIcon() {
-  return (
-    <View style={icon.box}>
-      <View style={icon.string} />
-      <View style={icon.bar} />
-      <View style={[icon.dropLeft, icon.drop]} />
-      <View style={[icon.dropRight, icon.drop]} />
-      <View style={[icon.weight, icon.heavy]} />
-      <View style={[icon.weight, icon.light]} />
-    </View>
-  );
-}
-
-/** A weight chip with a question mark: the fake. */
-function FakeIcon() {
-  return (
-    <View style={icon.fake}>
-      <Text style={icon.fakeLabel}>?</Text>
-    </View>
-  );
-}
+/** Height of the leftover weight row, including its gap above. */
+const LEFTOVER_HEIGHT = 64;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
@@ -98,24 +71,29 @@ const styles = StyleSheet.create({
   title: { fontSize: 48, fontWeight: '800', letterSpacing: -1.5, color: colors.ink },
   titleFaux: { color: colors.placed },
   tagline: { fontSize: 16, color: colors.muted },
-  art: { flex: 1, marginHorizontal: 16, marginVertical: 8, minHeight: 160 },
-  rules: { paddingHorizontal: 20, gap: 10 },
-  card: {
+  art: { flex: 1, marginHorizontal: 16, marginTop: 8, minHeight: 200, justifyContent: 'center' },
+  leftover: {
+    height: LEFTOVER_HEIGHT,
+    paddingTop: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.cardBorder,
+    justifyContent: 'center',
+    gap: 10,
   },
-  cardIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  cardText: { flex: 1, gap: 2 },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
-  cardBody: { fontSize: 14, lineHeight: 19, color: colors.muted },
-  footer: { alignItems: 'center', gap: 10, paddingTop: 20, paddingBottom: 16 },
+  fake: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.placed,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '-8deg' }],
+  },
+  fakeLabel: { fontSize: 18, fontWeight: '800', color: colors.placed },
+  leftoverText: { fontSize: 15, fontStyle: 'italic', color: colors.muted },
+  footer: { alignItems: 'center', gap: 10, paddingTop: 12, paddingBottom: 16 },
   play: {
     backgroundColor: colors.ink,
     paddingVertical: 16,
@@ -127,36 +105,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   playLabel: { color: colors.white, fontSize: 18, fontWeight: '700' },
   best: { color: colors.muted, fontSize: 14 },
-});
-
-// Icon geometry: bar 36 wide, pivot at 12 from the left (arms 1 : 2).
-const icon = StyleSheet.create({
-  box: { width: 44, height: 40 },
-  string: { position: 'absolute', left: 15, top: 0, width: 1.5, height: 8, backgroundColor: colors.string },
-  bar: {
-    position: 'absolute',
-    left: 4,
-    top: 8,
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.balanced,
-  },
-  drop: { position: 'absolute', top: 12, width: 1.5, backgroundColor: colors.string },
-  dropLeft: { left: 5, height: 9 },
-  dropRight: { left: 38, height: 13 },
-  weight: { position: 'absolute', borderRadius: 999, backgroundColor: colors.placed },
-  heavy: { left: 0, top: 20, width: 12, height: 12 },
-  light: { left: 34, top: 24, width: 9, height: 9 },
-  fake: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.placed,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fakeLabel: { fontSize: 17, fontWeight: '800', color: colors.placed },
 });

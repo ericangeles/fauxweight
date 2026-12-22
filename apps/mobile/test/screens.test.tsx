@@ -44,13 +44,14 @@ beforeEach(async () => {
 });
 
 describe('Home screen', () => {
-  it('greets a new player with the rules and a Start button', async () => {
+  it('greets a new player with the name, the rule and a Start button', async () => {
     await renderRouter(APP);
     expect(await screen.findByText('Start')).toBeOnTheScreen();
     expect(screen.getByText('Fauxweight')).toBeOnTheScreen();
     expect(screen.getByText('Balance every bar. Spot the fakes.')).toBeOnTheScreen();
-    expect(screen.getByText(/weight × arm length/)).toBeOnTheScreen();
-    expect(screen.getByText(/fake and belong on no hook/)).toBeOnTheScreen();
+    // The fake weight is decoration: on screen, but skipped by screen readers.
+    expect(screen.getByText('fits nowhere', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByText('fits nowhere')).toBeNull();
     expect(screen.queryByText(/Furthest/)).toBeNull();
   });
 

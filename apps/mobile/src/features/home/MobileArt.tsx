@@ -1,45 +1,49 @@
 /**
- * Decorative mobile for the Home screen: a real, balanced level drawn with the
- * game's own renderer, drifting gently. Not interactive.
+ * Decorative mobile for the Home screen, drawn with the game's own renderer
+ * and drifting gently. It shows the game's goal in one picture: every bar
+ * balanced (green, with a check), and one weight left over that fits nowhere.
+ * Not interactive, and hidden from screen readers; the tagline says the same.
  */
 
-import { generateLevel } from '@fauxweight/engine';
 import { Canvas, Group } from '@shopify/react-native-skia';
 import { useMemo } from 'react';
 import { computeLayout } from '../game/layout';
 import { MobileScene, useMobileFonts, useMobileMotion } from '../game/MobileDrawing';
 import type { BarState } from '../game/physics';
+import { SHOWCASE_ROOT, SHOWCASE_WEIGHTS } from './showcase';
 
-/** A six-hook level with varied arm ratios, shown in its solved state. */
-const SHOWCASE_LEVEL = 39;
-const MAX_SCALE = 1.25;
+const MAX_SCALE = 1.7;
 
-export function MobileArt({ width, height }: { readonly width: number; readonly height: number }) {
-  const puzzle = useMemo(() => generateLevel(SHOWCASE_LEVEL), []);
-  const layout = useMemo(() => computeLayout(puzzle.root, { width, height }), [puzzle, width, height]);
+/**
+ * Draws within `width` x `maxHeight` and is only as tall as the drawing, so
+ * the caption below can sit right under the weights.
+ */
+export function MobileArt({ width, maxHeight }: { readonly width: number; readonly maxHeight: number }) {
+  const height = maxHeight;
+  const layout = useMemo(() => computeLayout(SHOWCASE_ROOT, { width, height }), [width, height]);
   const fonts = useMobileFonts();
   const flat = useMemo(() => layout.nodes.filter((n) => n.kind === 'bar').map(() => 0), [layout]);
-  const states = useMemo(() => flat.map((): BarState => 'incomplete'), [flat]);
-  const given = useMemo(() => puzzle.givens.map(() => false), [puzzle]);
+  const states = useMemo(() => flat.map((): BarState => 'balanced'), [flat]);
+  const given = useMemo(() => SHOWCASE_WEIGHTS.map(() => false), []);
   const { angles, scene } = useMobileMotion(layout, flat, true);
 
   const scale = Math.min(width / layout.width, height / layout.height, MAX_SCALE);
   const offsetX = (width - layout.width * scale) / 2;
-  const offsetY = Math.max(0, (height - layout.height * scale) / 2);
+  const drawn = layout.height * scale;
 
   return (
     <Canvas
-      style={{ width, height }}
+      style={{ width, height: drawn }}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Group transform={[{ translateX: offsetX }, { translateY: offsetY }, { scale }]}>
+      <Group transform={[{ translateX: offsetX }, { scale }]}>
         <MobileScene
           layout={layout}
           scene={scene}
           angles={angles}
-          weights={puzzle.solution}
+          weights={SHOWCASE_WEIGHTS}
           given={given}
           states={states}
           fonts={fonts}
