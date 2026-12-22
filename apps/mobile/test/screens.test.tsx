@@ -48,6 +48,7 @@ describe('Home screen', () => {
     await renderRouter(APP);
     expect(await screen.findByText('Start')).toBeOnTheScreen();
     expect(screen.getByText('Fauxweight')).toBeOnTheScreen();
+    expect(screen.getByText('Balance every bar. Spot the fakes.')).toBeOnTheScreen();
     expect(screen.getByText(/weight × arm length/)).toBeOnTheScreen();
     expect(screen.getByText(/fake and belong on no hook/)).toBeOnTheScreen();
     expect(screen.queryByText(/Furthest/)).toBeNull();
