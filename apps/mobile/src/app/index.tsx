@@ -19,7 +19,7 @@ export default function Home() {
         <Text style={styles.title} accessibilityRole="header">
           <Text style={styles.titleFaux}>Faux</Text>weight
         </Text>
-        <Text style={styles.tagline}>Balance the mobile. Spot the fakes.</Text>
+        <Text style={styles.tagline}>Balance every bar. Spot the fakes.</Text>
       </View>
 
       <View
