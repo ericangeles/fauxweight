@@ -59,6 +59,7 @@ export default function Play() {
       </View>
 
       <View
+        testID="board-area"
         style={styles.boardArea}
         onLayout={(e) => setArea({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       >

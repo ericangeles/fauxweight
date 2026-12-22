@@ -1,5 +1,4 @@
 import { generateLevel, type MobileNode, type Puzzle } from '@fauxweight/engine';
-import { describe, expect, it } from 'vitest';
 import { DISC_R, MAX_TILT, computeLayout, computeScene, discCenter, hitLeaf } from '../src/features/game/layout';
 import { barStates, targetAngles } from '../src/features/game/physics';
 import * as S from '../src/features/game/session';
@@ -34,13 +33,15 @@ describe('layout', () => {
 
   it('lists parents before children, and fits levels on a small portrait phone', () => {
     // Board area on a 360x740pt phone after header and tray: about 344 x 520.
+    const tooSmall: number[] = [];
     for (let level = 1; level <= 10_000; level += 97) {
       const layout = computeLayout(generateLevel(level).root);
       layout.nodes.forEach((n, i) => expect(n.parent).toBeLessThan(i));
       const scale = Math.min(344 / layout.width, 520 / layout.height);
       // Weight discs must stay at least 10pt in radius to read and tap.
-      expect(scale * DISC_R, `level ${level}`).toBeGreaterThanOrEqual(10);
+      if (scale * DISC_R < 10) tooSmall.push(level);
     }
+    expect(tooSmall).toEqual([]);
   });
 
   it('hangs strings straight down and finds the tapped hook', () => {
