@@ -6,6 +6,7 @@ also holds fake weights that belong on no hook, so players must work out which
 weights are real. React Native (Expo) app plus a pure TypeScript puzzle engine.
 
 The full rules and design are in [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
+Technical decisions and their reasons are in [docs/adr/](docs/adr/README.md).
 
 ## Layout
 
