@@ -51,15 +51,17 @@ export default function Play() {
           <Text style={styles.headerButton}>‹ Home</Text>
         </Pressable>
         <Text style={styles.level}>Level {level}</Text>
-        <View style={styles.headerActions}>
-          <Pressable onPress={undo} disabled={!canUndo || solved} hitSlop={8} accessibilityRole="button">
-            <Text style={[styles.headerButton, (!canUndo || solved) && styles.disabled]}>Undo</Text>
-          </Pressable>
-          <Pressable onPress={() => reset(puzzle)} disabled={solved} hitSlop={8} accessibilityRole="button">
-            <Text style={[styles.headerButton, solved && styles.disabled]}>Reset</Text>
-          </Pressable>
-        </View>
+        {/* Balances the Back button so the title stays centred. */}
+        <View style={styles.headerSpacer} />
       </View>
+
+      {/* Reading happens at the top; tapping happens at the bottom, near the thumb. */}
+      {coach != null && (
+        <View style={styles.coach} testID="coach" accessibilityLiveRegion="polite">
+          <Text style={styles.coachLabel}>HOW IT WORKS</Text>
+          <Text style={styles.coachText}>{coach}</Text>
+        </View>
+      )}
 
       <View
         testID="board-area"
@@ -72,7 +74,7 @@ export default function Play() {
             puzzle={puzzle}
             weights={weights}
             width={area.width}
-            maxHeight={area.height}
+            height={area.height}
             onHookPress={(leaf) => {
               if (solved) return;
               Haptics.selectionAsync().catch(() => {});
@@ -81,13 +83,6 @@ export default function Play() {
           />
         )}
       </View>
-
-      {coach != null && (
-        <View style={styles.coach} testID="coach" accessibilityLiveRegion="polite">
-          <Text style={styles.coachLabel}>HOW IT WORKS</Text>
-          <Text style={styles.coachText}>{coach}</Text>
-        </View>
-      )}
 
       <View style={styles.bottom}>
         {solved ? (
@@ -122,6 +117,28 @@ export default function Play() {
                 tapTray(puzzle, i);
               }}
             />
+            <View style={styles.actions}>
+              <Pressable
+                onPress={undo}
+                disabled={!canUndo}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.action, pressed && styles.pressed, !canUndo && styles.disabled]}
+              >
+                <Text style={styles.actionLabel}>Undo</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => reset(puzzle)}
+                disabled={used.size === 0}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.action,
+                  pressed && styles.pressed,
+                  used.size === 0 && styles.disabled,
+                ]}
+              >
+                <Text style={styles.actionLabel}>Reset</Text>
+              </Pressable>
+            </View>
           </>
         )}
       </View>
@@ -139,15 +156,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  headerActions: { flexDirection: 'row', gap: 18 },
-  headerButton: { fontSize: 16, color: colors.ink, fontWeight: '600' },
+  headerSpacer: { width: 64 },
+  headerButton: { fontSize: 16, color: colors.ink, fontWeight: '600', width: 64 },
   disabled: { opacity: 0.3 },
   level: { fontSize: 17, fontWeight: '700', color: colors.ink },
   boardArea: { flex: 1, paddingHorizontal: 8 },
-  bottom: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 8, gap: 14, minHeight: 150 },
+  bottom: { paddingHorizontal: 20, paddingBottom: 12, paddingTop: 4, gap: 12, minHeight: 150 },
+  actions: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
+  action: {
+    minWidth: 120,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardBorder,
+  },
+  actionLabel: { fontSize: 16, fontWeight: '600', color: colors.ink },
   coach: {
     marginHorizontal: 20,
     marginBottom: 4,
+    marginTop: 4,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 14,

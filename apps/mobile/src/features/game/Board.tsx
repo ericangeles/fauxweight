@@ -1,32 +1,38 @@
 /**
  * The playable mobile: drawing plus tap-to-hook. React only re-renders when a
  * weight is placed or removed; swaying runs on the UI thread.
+ *
+ * The board fills its whole area. The mobile is drawn as large as fits, and
+ * hangs from a longer string so its hooks sit low, close to the tray and the
+ * player's thumb.
  */
 
 import type { Puzzle } from '@fauxweight/engine';
 import { Canvas, Group } from '@shopify/react-native-skia';
 import { useMemo } from 'react';
 import { Pressable } from 'react-native';
-import { computeLayout, hitLeaf } from './layout';
+import { DISC_R, computeLayout, hangToFill, hitLeaf } from './layout';
 import { MobileScene, useMobileFonts, useMobileMotion } from './MobileDrawing';
 import { barStates, targetAngles } from './physics';
 
-const MAX_SCALE = 1.5;
+/** Largest weight disc radius on screen, in points. */
+const MAX_DISC_RADIUS = 30;
+const MAX_SCALE = MAX_DISC_RADIUS / DISC_R;
 
 interface BoardProps {
   readonly puzzle: Puzzle;
   /** Weight per leaf id, null for an empty hook. */
   readonly weights: readonly (number | null)[];
   readonly width: number;
-  readonly maxHeight: number;
+  readonly height: number;
   readonly onHookPress: (leaf: number) => void;
 }
 
-export function Board({ puzzle, weights, width, maxHeight, onHookPress }: BoardProps) {
-  const layout = useMemo(() => computeLayout(puzzle.root), [puzzle]);
-  const scale = Math.min(width / layout.width, maxHeight / layout.height, MAX_SCALE);
-  const offsetX = (width - layout.width * scale) / 2;
-  const height = layout.height * scale;
+export function Board({ puzzle, weights, width, height, onHookPress }: BoardProps) {
+  const packed = useMemo(() => computeLayout(puzzle.root, { width, height }), [puzzle, width, height]);
+  const scale = Math.min(width / packed.width, height / packed.height, MAX_SCALE);
+  const offsetX = (width - packed.width * scale) / 2;
+  const layout = useMemo(() => hangToFill(packed, height / scale), [packed, height, scale]);
 
   const fonts = useMobileFonts();
   const targets = useMemo(() => targetAngles(puzzle.root, weights), [puzzle, weights]);
