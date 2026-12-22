@@ -2,10 +2,9 @@
  * The playable mobile: drawing plus tap-to-hook. React only re-renders when a
  * weight is placed or removed; swaying runs on the UI thread.
  *
- * The board fills its whole area. The mobile is drawn as large as fits and
- * sits at the bottom of the area, so its hooks are close to the tray and the
- * player's thumb. The top string grows a little to help; the rest of the
- * space stays above the ceiling beam.
+ * The board fills its whole area, between the tutorial card and the tray.
+ * The mobile is drawn as large as fits and centred vertically. Large levels
+ * fill the area, which puts their lowest hooks right above the tray.
  */
 
 import type { Puzzle } from '@fauxweight/engine';
@@ -20,11 +19,11 @@ import { barStates, targetAngles } from './physics';
 const MAX_DISC_RADIUS = 30;
 const MAX_SCALE = MAX_DISC_RADIUS / DISC_R;
 /**
- * The top string may grow by at most this share of the board's height. Any
- * space left over goes above the ceiling beam, so the hooks stay low without
- * the mobile dangling from a very long string.
+ * The top string may grow by at most this share of the board's height, so a
+ * small mobile doesn't look stubby. Any space left over is split evenly above
+ * and below, which centres the mobile.
  */
-const MAX_DROP_SHARE = 0.2;
+const MAX_DROP_SHARE = 0.1;
 
 interface BoardProps {
   readonly puzzle: Puzzle;
@@ -42,7 +41,7 @@ export function Board({ puzzle, weights, width, height, onHookPress }: BoardProp
   const available = height / scale;
   const drop = Math.min(available - packed.height, available * MAX_DROP_SHARE);
   const layout = useMemo(() => hangToFill(packed, packed.height + drop), [packed, drop]);
-  const offsetY = Math.max(0, (available - layout.height) * scale);
+  const offsetY = Math.max(0, ((available - layout.height) * scale) / 2);
 
   const fonts = useMobileFonts();
   const targets = useMemo(() => targetAngles(puzzle.root, weights), [puzzle, weights]);
