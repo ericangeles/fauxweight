@@ -11,8 +11,18 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 // Haptics are fire-and-forget; record calls instead of buzzing.
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(() => Promise.resolve()),
+  impactAsync: jest.fn(() => Promise.resolve()),
   notificationAsync: jest.fn(() => Promise.resolve()),
+  performAndroidHapticsAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy', Rigid: 'rigid', Soft: 'soft' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+  AndroidHaptics: {
+    Clock_Tick: 'clock-tick',
+    Context_Click: 'context-click',
+    Virtual_Key_Release: 'virtual-key-release',
+    Reject: 'reject',
+    Confirm: 'confirm',
+  },
 }));
 
 // The Home screen art is drawn with Skia, which cannot render in Jest.
