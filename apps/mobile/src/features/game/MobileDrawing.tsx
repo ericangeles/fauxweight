@@ -9,7 +9,7 @@ import { Circle, Group, Line, Points, Text, matchFont, vec, type SkFont } from '
 import { useEffect, useMemo } from 'react';
 import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { colors, fontFamily } from '../../theme';
-import { DISC_R, armTicks, computeScene, discCenter, type BoardLayout } from './layout';
+import { DISC_R, armTicks, computeScene, discCenter, stateBadge, type BoardLayout } from './layout';
 import type { BarState } from './physics';
 
 const STIFFNESS = 90;
@@ -196,6 +196,14 @@ function BarView({
   const labelRX = useDerivedValue(() => (ends.value.px + ends.value.rx) / 2 - halfR);
   const labelRY = useDerivedValue(() => (ends.value.py + ends.value.ry) / 2 - 7);
 
+  // A shape as well as a colour, so balanced and unbalanced bars can be told
+  // apart without relying on red versus green.
+  const badge = stateBadge(state);
+  const badgeY = useDerivedValue(() => ends.value.py + badge.offset);
+  const mark = useDerivedValue(() =>
+    badge.mark.map((m) => vec(ends.value.px + m.x, ends.value.py + badge.offset + m.y)),
+  );
+
   return (
     <Group>
       <Line p1={left} p2={right} color={BAR_COLORS[state]} strokeWidth={5} strokeCap="round" />
@@ -203,6 +211,12 @@ function BarView({
       <Circle cx={pivotX} cy={pivotY} r={4} color={colors.ink} />
       <Text x={labelLX} y={labelLY} text={labelL} font={font} color={colors.muted} />
       <Text x={labelRX} y={labelRY} text={labelR} font={font} color={colors.muted} />
+      {badge.mode != null && (
+        <Group>
+          <Circle cx={pivotX} cy={badgeY} r={badge.radius} color={BAR_COLORS[state]} />
+          <Points points={mark} mode={badge.mode} color={colors.white} strokeWidth={2} strokeCap="round" />
+        </Group>
+      )}
     </Group>
   );
 }

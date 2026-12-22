@@ -10,8 +10,9 @@
 import type { Puzzle } from '@fauxweight/engine';
 import { Canvas, Group } from '@shopify/react-native-skia';
 import { useMemo } from 'react';
-import { Pressable } from 'react-native';
-import { DISC_R, computeLayout, hangToFill, hitLeaf } from './layout';
+import { Pressable, View } from 'react-native';
+import { HookTargets, type HookTarget } from './HookTargets';
+import { DISC_R, computeLayout, computeScene, discCenter, hangToFill, hitLeaf } from './layout';
 import { MobileScene, useMobileFonts, useMobileMotion } from './MobileDrawing';
 import { barStates, targetAngles } from './physics';
 
@@ -49,30 +50,52 @@ export function Board({ puzzle, weights, width, height, onHookPress }: BoardProp
   const given = useMemo(() => puzzle.givens.map((g) => g != null), [puzzle]);
   const { angles, scene } = useMobileMotion(layout, targets);
 
+  // Where each hook rests once its bars settle, in screen points.
+  const targetsForA11y = useMemo((): HookTarget[] => {
+    const rest = computeScene(layout, targets);
+    return layout.nodes.flatMap((n, i) => {
+      if (n.kind !== 'leaf') return [];
+      const c = discCenter(rest, i);
+      return [
+        {
+          leaf: n.id,
+          x: offsetX + c.x * scale,
+          y: offsetY + c.y * scale,
+          weight: weights[n.id] ?? null,
+          given: given[n.id] ?? false,
+        },
+      ];
+    });
+  }, [layout, targets, offsetX, offsetY, scale, weights, given]);
+
   const handlePress = (x: number, y: number) => {
     const leaf = hitLeaf(layout, scene.value, (x - offsetX) / scale, (y - offsetY) / scale);
     if (leaf != null) onHookPress(leaf);
   };
 
   return (
-    <Pressable
-      onPress={(e) => handlePress(e.nativeEvent.locationX, e.nativeEvent.locationY)}
-      style={{ width, height }}
-      accessibilityLabel="Mobile board. Tap a hook to hang the selected weight."
-    >
-      <Canvas style={{ width, height }} pointerEvents="none">
-        <Group transform={[{ translateX: offsetX }, { translateY: offsetY }, { scale }]}>
-          <MobileScene
-            layout={layout}
-            scene={scene}
-            angles={angles}
-            weights={weights}
-            given={given}
-            states={states}
-            fonts={fonts}
-          />
-        </Group>
-      </Canvas>
-    </Pressable>
+    <View style={{ width, height }}>
+      <Pressable
+        onPress={(e) => handlePress(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+        style={{ width, height }}
+        // Not one accessible element: the hook targets below describe each hook.
+        accessible={false}
+      >
+        <Canvas style={{ width, height }} pointerEvents="none">
+          <Group transform={[{ translateX: offsetX }, { translateY: offsetY }, { scale }]}>
+            <MobileScene
+              layout={layout}
+              scene={scene}
+              angles={angles}
+              weights={weights}
+              given={given}
+              states={states}
+              fonts={fonts}
+            />
+          </Group>
+        </Canvas>
+      </Pressable>
+      <HookTargets targets={targetsForA11y} size={Math.max(44, DISC_R * 2 * scale)} onActivate={onHookPress} />
+    </View>
   );
 }
