@@ -208,10 +208,12 @@ function BarView({
     <Group>
       <Line p1={left} p2={right} color={BAR_COLORS[state]} strokeWidth={5} strokeCap="round" />
       <Points points={ticks} mode="points" color={colors.tick} strokeWidth={3} strokeCap="round" />
-      <Circle cx={pivotX} cy={pivotY} r={4} color={colors.ink} />
       <Text x={labelLX} y={labelLY} text={labelL} font={font} color={colors.muted} />
       <Text x={labelRX} y={labelRY} text={labelR} font={font} color={colors.muted} />
-      {badge.mode != null && (
+      {badge.mode == null ? (
+        <Circle cx={pivotX} cy={pivotY} r={4} color={colors.ink} />
+      ) : (
+        // The pivot becomes the badge: no extra space needed, and it can't collide.
         <Group>
           <Circle cx={pivotX} cy={badgeY} r={badge.radius} color={BAR_COLORS[state]} />
           <Points points={mark} mode={badge.mode} color={colors.white} strokeWidth={2} strokeCap="round" />
