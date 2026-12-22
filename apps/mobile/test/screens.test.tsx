@@ -85,12 +85,40 @@ describe('Play screen', () => {
     await fireEvent.press(chip());
     expect(chip()).toBeSelected();
     expect(screen.getByText('Now tap a hook.')).toBeOnTheScreen();
-    expect(Haptics.selectionAsync).toHaveBeenCalled();
+    expect(Haptics.impactAsync).toHaveBeenCalledWith('light');
 
     await fireEvent.press(screen.getByTestId('hook-0'));
     expect(screen.getByTestId('hook-0')).toHaveTextContent(`holds ${p.tray[0]}`);
     expect(chip()).toBeDisabled();
     expect(screen.getByText('Pick a weight, then tap a hook.')).toBeOnTheScreen();
+  });
+
+  it('gives a stronger tap for hanging, a soft one for taking back, and none for empty hooks', async () => {
+    await openPlay(3);
+    await fireEvent.press(screen.getByTestId('hook-0'));
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getAllByTestId('tray-chip')[0]!);
+    await fireEvent.press(screen.getByTestId('hook-0'));
+    expect(Haptics.impactAsync).toHaveBeenLastCalledWith('medium');
+    await fireEvent.press(screen.getByTestId('hook-0'));
+    expect(Haptics.impactAsync).toHaveBeenLastCalledWith('soft');
+  });
+
+  it('warns once when the board fills up wrong', async () => {
+    await openPlay(1);
+    const p = generateLevel(1);
+    await solveThroughUi({ ...p, solution: [...p.solution].reverse() });
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith('warning');
+  });
+
+  it('does not buzz for a full board restored when the app reopens', async () => {
+    const p = generateLevel(1);
+    await seedSave({ level: 1, highest: 1, placements: [1, 0] });
+    await renderRouter(APP, { initialUrl: '/play' });
+    await layoutBoard();
+    expect(p.tray[1]).not.toBe(p.solution[0]);
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 
   it('takes a weight back when its hook is tapped', async () => {

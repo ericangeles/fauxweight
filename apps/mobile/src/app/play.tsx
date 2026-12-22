@@ -1,11 +1,11 @@
 import { generateLevel } from '@fauxweight/engine';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Board } from '../features/game/Board';
 import { coachMessage } from '../features/game/coach';
+import { haptic } from '../features/game/haptics';
 import { isComplete, sanitizePlacements, usedTray, weightsOf } from '../features/game/session';
 import { useGame, useHydrated } from '../features/game/store';
 import { Tray } from '../features/game/Tray';
@@ -32,9 +32,13 @@ export default function Play() {
 
   const [area, setArea] = useState({ width: 0, height: 0 });
 
+  const full = weights.every((w) => w != null);
+  // Only react to changes the player makes, not to a board restored on launch.
+  const wasFull = useRef(full);
   useEffect(() => {
-    if (solved) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-  }, [solved]);
+    if (full && !wasFull.current) haptic(solved ? 'solved' : 'wrong');
+    wasFull.current = full;
+  }, [full, solved]);
 
   if (!hydrated) {
     return (
@@ -77,7 +81,9 @@ export default function Play() {
             height={area.height}
             onHookPress={(leaf) => {
               if (solved) return;
-              Haptics.selectionAsync().catch(() => {});
+              if (puzzle.givens[leaf] != null) return;
+              if (selected != null) haptic('place');
+              else if (weights[leaf] != null) haptic('remove');
               tapHook(puzzle, leaf);
             }}
           />
@@ -113,7 +119,7 @@ export default function Play() {
               selected={selected}
               disabled={solved}
               onPress={(i) => {
-                Haptics.selectionAsync().catch(() => {});
+                haptic('pick');
                 tapTray(puzzle, i);
               }}
             />
