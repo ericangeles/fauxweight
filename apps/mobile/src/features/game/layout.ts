@@ -27,9 +27,8 @@ const DROP_STEP = 2 * DISC_R + GAP_Y + 4;
 const MAX_DROP_STEPS = 5;
 const PAD = 12;
 const LABEL_SPACE = 16;
-/** Room under a pivot for its state badge (see stateBadge). */
-const BADGE_SPACE = 24;
-const BADGE_HALF_WIDTH = 9;
+/** Half the size of a pivot's state badge, plus a little room (see stateBadge). */
+const BADGE_HALF_WIDTH = 8;
 
 export interface LayoutNode {
   readonly kind: 'bar' | 'leaf';
@@ -151,8 +150,8 @@ export function computeLayout(root: MobileNode, target: FitTarget = DEFAULT_TARG
       const contour = [
         // The bar itself, its arm labels above it, and its tilt allowance.
         { top: -lift - LABEL_SPACE, bottom: lift + 3, left: -armL - 3, right: armR + 3 },
-        // The balanced or unbalanced badge under the pivot.
-        { top: 0, bottom: lift + BADGE_SPACE, left: -BADGE_HALF_WIDTH, right: BADGE_HALF_WIDTH },
+        // The pivot, which grows into a state badge once the bar is complete.
+        { top: -BADGE_HALF_WIDTH, bottom: lift + BADGE_HALF_WIDTH, left: -BADGE_HALF_WIDTH, right: BADGE_HALF_WIDTH },
         ...shift(left, -armL, 0, armL * sinMax),
         ...shift(right, armR, 0, armR * sinMax),
       ];
@@ -305,17 +304,17 @@ export interface StateBadge {
   readonly mode: 'polygon' | 'lines' | null;
   readonly mark: readonly { x: number; y: number }[];
   readonly radius: number;
-  /** Distance below the pivot to the badge centre. */
+  /** Distance below the pivot to the badge centre (0: on the pivot). */
   readonly offset: number;
 }
 
 /**
- * Badge drawn under a bar's pivot once all its hooks are filled: a check for
- * balanced, a cross for unbalanced, nothing while incomplete. Mark points are
- * relative to the badge centre.
+ * Badge that replaces a bar's pivot dot once all its hooks are filled: a check
+ * for balanced, a cross for unbalanced, nothing while incomplete. Mark points
+ * are relative to the badge centre, which is the pivot.
  */
 export function stateBadge(state: 'incomplete' | 'balanced' | 'unbalanced'): StateBadge {
-  const base = { radius: 7, offset: 15 };
+  const base = { radius: 7, offset: 0 };
   if (state === 'balanced') {
     return { ...base, mode: 'polygon', mark: [{ x: -3.5, y: 0 }, { x: -1, y: 2.5 }, { x: 3.5, y: -2.5 }] };
   }
