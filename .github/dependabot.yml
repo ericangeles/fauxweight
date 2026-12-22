@@ -2,10 +2,10 @@ version: 2
 
 updates:
   - package-ecosystem: npm
-    directories:
-      - /
-      - /packages/engine
-      - /apps/mobile
+    # The workspace root covers every package (engine and app) and updates the
+    # shared pnpm lockfile. Listing package folders too creates duplicate PRs,
+    # and those cannot update the lockfile, so their CI fails.
+    directory: /
     schedule:
       interval: weekly
       day: monday
@@ -18,12 +18,21 @@ updates:
       - dependency-name: expo
       - dependency-name: "expo-*"
       - dependency-name: "@expo/*"
+      - dependency-name: jest-expo
       - dependency-name: react
       - dependency-name: react-native
       - dependency-name: "react-native-*"
       - dependency-name: "@react-native-async-storage/*"
       - dependency-name: "@shopify/react-native-skia"
       - dependency-name: "@types/react"
+      # Majors of these are chosen per Expo SDK (see `npx expo install --check`).
+      # This also holds the engine's TypeScript major; bump both on SDK upgrades.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: jest
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/jest"
+        update-types: ["version-update:semver-major"]
     groups:
       dev-tools:
         dependency-type: development
