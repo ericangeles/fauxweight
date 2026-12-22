@@ -9,6 +9,6 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "analyze": "pnpm --filter @fauxweight/engine analyze",
-    "mobile": "pnpm --filter @fauxweight/mobile start"
+    "mobile": "pnpm --dir apps/mobile start"
   }
 }
