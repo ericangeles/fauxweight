@@ -1,5 +1,5 @@
 import { generateLevel, type MobileNode, type Puzzle } from '@fauxweight/engine';
-import { DISC_R, MAX_TILT, armTicks, computeLayout, computeScene, discCenter, hitLeaf } from '../src/features/game/layout';
+import { DISC_R, MAX_TILT, armTicks, computeLayout, hangToFill, computeScene, discCenter, hitLeaf } from '../src/features/game/layout';
 import { coachMessage } from '../src/features/game/coach';
 import { barStates, targetAngles } from '../src/features/game/physics';
 import * as S from '../src/features/game/session';
@@ -190,5 +190,26 @@ describe('coach', () => {
     expect(at(8, p.givens.map(() => null))).toMatch(/one weight in the tray is fake/);
     expect(at(8, [...p.solution])).toBeNull();
     expect(at(8, [5, 4, 2, 6])).toMatch(/Maybe the fake weight is on a hook/);
+  });
+});
+
+describe('hanging low for one-thumb play', () => {
+  it('lengthens only the top string so the hooks sit at the bottom', () => {
+    const layout = computeLayout(simple);
+    const tall = hangToFill(layout, layout.height + 200);
+    expect(tall.height).toBe(layout.height + 200);
+    expect(tall.nodes[0]!.string).toBeCloseTo(layout.nodes[0]!.string + 200);
+    expect(tall.nodes.slice(1)).toEqual(layout.nodes.slice(1));
+
+    const before = discCenter(computeScene(layout, [0]), 1);
+    const after = discCenter(computeScene(tall, [0]), 1);
+    expect(after.y - before.y).toBeCloseTo(200);
+    expect(after.x).toBe(before.x);
+  });
+
+  it('leaves layouts that already fill the space unchanged', () => {
+    const layout = computeLayout(simple);
+    expect(hangToFill(layout, layout.height)).toBe(layout);
+    expect(hangToFill(layout, layout.height - 50)).toBe(layout);
   });
 });

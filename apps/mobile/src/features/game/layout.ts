@@ -281,3 +281,16 @@ export function armTicks(
   }
   return out;
 }
+
+/**
+ * Lengthens the string from the ceiling so the mobile hangs lower and the
+ * layout is `height` tall. On a phone this puts the hooks near the bottom of
+ * the board, within reach of the thumb. Layouts already that tall are returned
+ * unchanged.
+ */
+export function hangToFill(layout: BoardLayout, height: number): BoardLayout {
+  const extra = height - layout.height;
+  if (!(extra > 0)) return layout;
+  const nodes = layout.nodes.map((n, i) => (i === 0 ? { ...n, string: n.string + extra } : n));
+  return { ...layout, nodes, height };
+}
