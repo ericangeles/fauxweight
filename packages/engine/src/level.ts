@@ -26,17 +26,20 @@ function assertVersion(version: number): void {
 }
 
 export function levelSeed(level: number, version = GENERATOR_VERSION): number {
-  return mix32(hashString(`fulcrum:v${version}:level:${level}`));
+  return mix32(hashString(`fauxweight:v${version}:level:${level}`));
 }
 
 export function dailySeed(dateKey: string, version = GENERATOR_VERSION): number {
-  return mix32(hashString(`fulcrum:v${version}:daily:${dateKey}`));
+  return mix32(hashString(`fauxweight:v${version}:daily:${dateKey}`));
 }
 
 function build(level: number, seed: number, params: LevelParams, version: number): Puzzle {
   const rng = createRng(seed);
   const mobile = generateMobile(params, rng);
-  const unique = makeUnique(mobile.root, mobile.leafCount, mobile.solution, rng);
+  const unique = makeUnique(mobile.root, mobile.leafCount, mobile.solution, rng, {
+    count: params.decoyCount,
+    maxWeight: params.maxWeight,
+  });
   return {
     generatorVersion: version,
     level,
@@ -45,10 +48,12 @@ function build(level: number, seed: number, params: LevelParams, version: number
     leafCount: mobile.leafCount,
     givens: unique.givens,
     tray: unique.tray,
+    decoys: unique.decoys,
     solution: mobile.solution,
     stats: {
       searchNodes: unique.searchNodes,
       givenCount: unique.givens.filter((g) => g != null).length,
+      decoyCount: unique.decoys.length,
       barCount: mobile.leafCount - 1,
       depth: depth(mobile.root),
     },

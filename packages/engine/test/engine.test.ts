@@ -36,13 +36,19 @@ function assertValidPuzzle(p: Puzzle): void {
   // The intended solution balances every bar.
   expect(isSolved(p.root, p.solution)).toBe(true);
 
-  // Givens match the solution, and the tray holds exactly the remaining weights.
-  const expectedTray: number[] = [];
+  // Givens match the solution, and the tray holds the remaining weights plus decoys.
+  const expectedTray: number[] = [...p.decoys];
   p.givens.forEach((g, i) => {
     if (g == null) expectedTray.push(p.solution[i] as number);
     else expect(g).toBe(p.solution[i]);
   });
   expect([...p.tray]).toEqual(expectedTray.sort((a, b) => a - b));
+  expect(p.decoys.length).toBeLessThanOrEqual(params.decoyCount);
+  expect(p.stats.decoyCount).toBe(p.decoys.length);
+  for (const d of p.decoys) {
+    expect(d).toBeGreaterThanOrEqual(1);
+    expect(d).toBeLessThanOrEqual(params.maxWeight);
+  }
 
   // Exactly one solution, and it is the intended one.
   const result = solve(p.root, p.leafCount, p.givens, p.tray, { limit: 2 });
@@ -86,6 +92,15 @@ describe('params', () => {
   it('makes every 5th level a breather', () => {
     expect(paramsForLevel(20).leafCount).toBeLessThan(paramsForLevel(21).leafCount);
     expect(paramsForLevel(1000).leafCount).toBeLessThan(paramsForLevel(1001).leafCount);
+    expect(paramsForLevel(1000).decoyCount).toBeLessThan(paramsForLevel(1001).decoyCount);
+  });
+
+  it('introduces decoys after the tutorial levels', () => {
+    for (let level = 1; level <= 7; level++) expect(paramsForLevel(level).decoyCount).toBe(0);
+    expect(paramsForLevel(8).decoyCount).toBe(1);
+    expect(paramsForLevel(41).decoyCount).toBe(2);
+    expect(paramsForLevel(201).decoyCount).toBe(3);
+    expect(paramsForLevel(100_001).decoyCount).toBe(3);
   });
 
   it('rejects invalid levels', () => {
@@ -135,10 +150,26 @@ describe('generator', () => {
   it('rejects unknown generator versions', () => {
     expect(() => generateLevel(1, 99)).toThrow(RangeError);
   });
+
+  it('adds decoys on most levels once they are introduced', () => {
+    let withDecoys = 0;
+    let checked = 0;
+    for (let level = 8; level <= 300; level++) {
+      const p = generateLevel(level);
+      if (paramsForLevel(level).decoyCount === 0) continue;
+      checked++;
+      if (p.decoys.length > 0) withDecoys++;
+    }
+    expect(withDecoys / checked).toBeGreaterThan(0.8);
+  });
+
+  it('never puts decoys in tutorial levels', () => {
+    for (let level = 1; level <= 7; level++) expect(generateLevel(level).decoys).toEqual([]);
+  });
 });
 
 describe('solver', () => {
-  // Every distinct arrangement of the tray onto the empty hooks, checked directly.
+  // Every distinct way to fill the empty hooks from the tray (leftovers unused), checked directly.
   function bruteForceSolutions(p: Puzzle): string[] {
     const open = p.givens.flatMap((g, i) => (g == null ? [i] : []));
     const found = new Set<string>();
@@ -161,15 +192,26 @@ describe('solver', () => {
     return [...found];
   }
 
-  it('agrees with brute force on small levels', () => {
+  // Ordered ways to pick k of n tray weights; keeps brute force affordable.
+  const arrangements = (n: number, k: number): number => {
+    let total = 1;
+    for (let i = 0; i < k; i++) total *= n - i;
+    return total;
+  };
+
+  it('agrees with brute force on small levels, decoys included', () => {
     let checked = 0;
+    let withDecoys = 0;
     for (let level = 1; level <= 400; level++) {
       const p = generateLevel(level);
-      if (p.tray.length > 7) continue;
+      const open = p.givens.filter((g) => g == null).length;
+      if (arrangements(p.tray.length, open) > 50_000) continue;
       expect(bruteForceSolutions(p), `level ${level}`).toEqual([p.solution.join(',')]);
       checked++;
+      if (p.decoys.length > 0) withDecoys++;
     }
     expect(checked).toBeGreaterThan(100);
+    expect(withDecoys).toBeGreaterThan(50);
   });
 
   it('reports both solutions of a symmetric bar', () => {

@@ -1,5 +1,7 @@
 /**
  * Exact solver: assigns tray weights to empty hooks so every bar balances.
+ * The tray may hold more weights than there are empty hooks (decoys); the
+ * leftover weights are simply not used.
  *
  * Backtracking over empty hooks in leaf order, branching on distinct tray
  * values (so equal weights don't produce duplicate solutions). After each
@@ -52,7 +54,7 @@ export function solve(
       open.push(i);
     }
   }
-  if (open.length !== tray.length) {
+  if (tray.length < open.length) {
     throw new Error(`Tray has ${tray.length} weights but ${open.length} hooks are empty`);
   }
 

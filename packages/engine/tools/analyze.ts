@@ -13,6 +13,8 @@ interface Row {
   count: number;
   leaves: number[];
   givens: number;
+  decoys: number;
+  withGivens: number;
   nodes: number[];
   depth: number;
   ms: number[];
@@ -29,10 +31,12 @@ for (let level = from; level <= to; level++) {
   const p = generateLevel(level);
   const ms = performance.now() - start;
   const key = Math.floor((level - 1) / bucket) * bucket + 1;
-  const row = rows.get(key) ?? { count: 0, leaves: [], givens: 0, nodes: [], depth: 0, ms: [] };
+  const row = rows.get(key) ?? { count: 0, leaves: [], givens: 0, decoys: 0, withGivens: 0, nodes: [], depth: 0, ms: [] };
   row.count++;
   row.leaves.push(p.leafCount);
   row.givens += p.stats.givenCount;
+  row.decoys += p.stats.decoyCount;
+  if (p.stats.givenCount > 0) row.withGivens++;
   row.nodes.push(p.stats.searchNodes);
   row.depth += p.stats.depth;
   row.ms.push(ms);
@@ -43,7 +47,9 @@ console.table(
   [...rows.entries()].map(([key, r]) => ({
     levels: `${key}-${Math.min(key + bucket - 1, to)}`,
     leaves: `${Math.min(...r.leaves)}-${Math.max(...r.leaves)}`,
+    'avg decoys': (r.decoys / r.count).toFixed(1),
     'avg givens': (r.givens / r.count).toFixed(1),
+    '% with givens': Math.round((100 * r.withGivens) / r.count),
     'median nodes': median(r.nodes),
     'max nodes': Math.max(...r.nodes),
     'avg depth': (r.depth / r.count).toFixed(1),

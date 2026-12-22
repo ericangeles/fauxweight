@@ -46,8 +46,10 @@ export interface Puzzle {
   readonly leafCount: number;
   /** Pre-filled hooks, per leaf id (null = player must fill it). */
   readonly givens: Weights;
-  /** Weights the player places, ascending. One per empty hook. */
+  /** Weights the player can place, ascending: one per empty hook, plus decoys. */
   readonly tray: readonly number[];
+  /** Tray weights that belong on no hook, ascending. Never shown to the player. */
+  readonly decoys: readonly number[];
   /** The unique solution, per leaf id. */
   readonly solution: readonly number[];
   readonly stats: PuzzleStats;
@@ -57,6 +59,7 @@ export interface PuzzleStats {
   /** Search nodes the solver needed. A rough difficulty proxy until the human-style grader exists. */
   readonly searchNodes: number;
   readonly givenCount: number;
+  readonly decoyCount: number;
   readonly barCount: number;
   readonly depth: number;
 }

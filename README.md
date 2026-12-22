@@ -1,12 +1,14 @@
-# Fulcrum
+# Fauxweight
 
-A logic puzzle about balancing hanging mobiles. React Native (Expo) app plus a
-pure TypeScript puzzle engine.
+A logic puzzle about hanging mobiles. Hang weights from the tray so every bar
+balances (weight × arm length equal on both sides). From level 8 on, the tray
+also holds fake weights that belong on no hook, so players must work out which
+weights are real. React Native (Expo) app plus a pure TypeScript puzzle engine.
 
 ## Layout
 
 ```
-packages/engine/   @fulcrum/engine: rng, model, generator, solver, uniqueness
+packages/engine/   @fauxweight/engine: rng, model, generator, solver, uniqueness
 apps/mobile/       Expo app (not created yet)
 ```
 
