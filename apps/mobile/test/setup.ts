@@ -14,3 +14,6 @@ jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
+
+// The Home screen art is drawn with Skia, which cannot render in Jest.
+jest.mock('../src/features/home/MobileArt', () => ({ MobileArt: () => null }));

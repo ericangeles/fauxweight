@@ -13,6 +13,8 @@ export const colors = {
   emptyRing: '#B9AE9A',
   selected: '#2F6FD6',
   white: '#FFFFFF',
+  card: '#FBF8F2',
+  cardBorder: '#E3DACB',
 } as const;
 
 export const fontFamily = Platform.select({ ios: 'Helvetica', default: 'sans-serif' });
