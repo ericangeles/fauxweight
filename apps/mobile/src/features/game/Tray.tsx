@@ -18,6 +18,7 @@ export function Tray({ tray, used, selected, disabled, onPress }: TrayProps) {
         return (
           <Pressable
             key={i}
+            testID="tray-chip"
             onPress={() => onPress(i)}
             disabled={disabled || isUsed}
             accessibilityRole="button"

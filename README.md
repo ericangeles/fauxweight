@@ -33,6 +33,9 @@ Everything the app uses ships inside Expo Go, so no native build is needed yet.
 ## Checks
 
 From the repo root: `pnpm test` and `pnpm typecheck` run both packages.
+App tests use Jest with React Native Testing Library: `test/game.test.ts`
+(layout, tilt, move rules), `test/store.test.ts` (saved progress) and
+`test/screens.test.tsx` (screens driven by taps, as a player would).
 In `apps/mobile`: `pnpm doctor` runs Expo's project health checks.
 
 ## Engine commands
