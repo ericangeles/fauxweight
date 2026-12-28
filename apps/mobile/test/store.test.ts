@@ -95,15 +95,23 @@ describe('start over', () => {
 });
 
 describe('developer level jump', () => {
-  it('goes to a valid level and raises the furthest level if needed', () => {
-    useGame.getState().goToLevel(21);
-    expect(useGame.getState()).toMatchObject({ level: 21, highest: 21, placements: [] });
+  it('goes to any level already reached, without changing the furthest level', async () => {
+    await seedSave({ level: 21, highest: 21, placements: [] });
     useGame.getState().goToLevel(5);
-    expect(useGame.getState()).toMatchObject({ level: 5, highest: 21 });
+    expect(useGame.getState()).toMatchObject({ level: 5, highest: 21, placements: [] });
+    useGame.getState().goToLevel(21);
+    expect(useGame.getState()).toMatchObject({ level: 21, highest: 21 });
+  });
+
+  it('refuses levels not reached yet', async () => {
+    await seedSave({ level: 4, highest: 7, placements: [] });
+    useGame.getState().goToLevel(8);
+    useGame.getState().goToLevel(500);
+    expect(useGame.getState()).toMatchObject({ level: 4, highest: 7 });
   });
 
   it('ignores invalid levels', () => {
-    for (const bad of [0, -3, 2.5, Number.NaN, 1_000_001]) useGame.getState().goToLevel(bad);
+    for (const bad of [0, -3, 2.5, Number.NaN]) useGame.getState().goToLevel(bad);
     expect(useGame.getState().level).toBe(1);
   });
 });

@@ -26,12 +26,12 @@ interface GameState {
   nextLevel(): void;
   /** Back to level 1 with an empty board. The furthest level is kept as a record. */
   startOver(): void;
-  /** Development only: jump straight to a level. Ignores invalid input. */
+  /**
+   * Development only: jump to a level the player has already reached
+   * (1 to the furthest level). Ignores anything else.
+   */
   goToLevel(level: number): void;
 }
-
-/** Highest level the developer jump accepts. */
-export const MAX_JUMP_LEVEL = 1_000_000;
 
 export const useGame = create<GameState>()(
   persist(
@@ -64,8 +64,8 @@ export const useGame = create<GameState>()(
         },
         startOver: () => set({ level: 1, placements: [], selected: null, history: [] }),
         goToLevel: (level) => {
-          if (!Number.isInteger(level) || level < 1 || level > MAX_JUMP_LEVEL) return;
-          set({ level, highest: Math.max(get().highest, level), placements: [], selected: null, history: [] });
+          if (!Number.isInteger(level) || level < 1 || level > get().highest) return;
+          set({ level, placements: [], selected: null, history: [] });
         },
       };
     },

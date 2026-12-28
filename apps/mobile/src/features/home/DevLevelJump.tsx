@@ -1,18 +1,19 @@
 /**
- * Development-only shortcut: type a level number and jump to it. Rendered only
- * when __DEV__ is true, so it never ships in a store build.
+ * Development-only shortcut: jump to any level already reached, from 1 to the
+ * furthest level. Loaded only when __DEV__ is true, so it never ships.
  */
 
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { MAX_JUMP_LEVEL, useGame } from '../game/store';
+import { useGame } from '../game/store';
 import { colors } from '../../theme';
 
 export function DevLevelJump() {
   const [text, setText] = useState('');
+  const highest = useGame((s) => s.highest);
   const level = Number(text);
-  const valid = Number.isInteger(level) && level >= 1 && level <= MAX_JUMP_LEVEL;
+  const valid = text !== '' && Number.isInteger(level) && level >= 1 && level <= highest;
 
   const go = () => {
     if (!valid) return;
@@ -28,13 +29,14 @@ export function DevLevelJump() {
         value={text}
         onChangeText={(t) => setText(t.replace(/[^0-9]/g, ''))}
         onSubmitEditing={go}
-        placeholder="Level"
+        placeholder={`1–${highest}`}
         placeholderTextColor={colors.muted}
         keyboardType="number-pad"
         returnKeyType="go"
-        maxLength={7}
+        maxLength={String(highest).length}
         style={styles.input}
         accessibilityLabel="Jump to level"
+        accessibilityHint={`Levels 1 to ${highest}`}
       />
       <Pressable
         onPress={go}

@@ -103,16 +103,28 @@ describe('Start over', () => {
 });
 
 describe('Developer level jump', () => {
-  it('opens any level straight away in development', async () => {
+  it('opens a level already reached', async () => {
+    await seedSave({ level: 25, highest: 25, placements: [] });
     await renderRouter(APP);
     await fireEvent.changeText(await screen.findByLabelText('Jump to level'), '21');
     await fireEvent.press(screen.getByText('Go'));
     expect(await screen.findByText('Level 21')).toBeOnTheScreen();
   });
 
-  it('accepts digits only', async () => {
+  it('will not open a level beyond the furthest reached', async () => {
+    await seedSave({ level: 9, highest: 9, placements: [] });
+    await renderRouter(APP);
+    await fireEvent.changeText(await screen.findByLabelText('Jump to level'), '10');
+    await fireEvent.press(screen.getByText('Go'));
+    expect(screen.queryByText('Level 10')).toBeNull();
+    expect(useGame.getState().level).toBe(9);
+  });
+
+  it('accepts digits only, and shows the allowed range', async () => {
+    await seedSave({ level: 30, highest: 30, placements: [] });
     await renderRouter(APP);
     const input = await screen.findByLabelText('Jump to level');
+    expect(input.props.placeholder).toBe('1–30');
     await fireEvent.changeText(input, '1a2-');
     expect(input.props.value).toBe('12');
   });
