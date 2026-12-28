@@ -55,11 +55,13 @@ describe('Home screen', () => {
     expect(screen.queryByText(/Furthest/)).toBeNull();
   });
 
-  it('offers to continue a saved game', async () => {
+  it('offers to continue at the furthest level, even after a replay', async () => {
     await seedSave({ level: 5, highest: 9, placements: [] });
     await renderRouter(APP);
-    expect(await screen.findByText('Continue · Level 5')).toBeOnTheScreen();
-    expect(screen.getByText('Furthest: level 9')).toBeOnTheScreen();
+    expect(await screen.findByText('Continue · Level 9')).toBeOnTheScreen();
+    expect(screen.getByText(/Furthest: level 9/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Continue · Level 9'));
+    expect(await screen.findByText('Level 9')).toBeOnTheScreen();
   });
 
   it('opens the current level', async () => {
@@ -67,6 +69,75 @@ describe('Home screen', () => {
     await fireEvent.press(await screen.findByText('Start'));
     expect(await screen.findByText('Level 1')).toBeOnTheScreen();
     expect(screen).toHavePathname('/play');
+  });
+});
+
+describe('Levels and replay', () => {
+  it('has no Levels link until a level is finished', async () => {
+    await renderRouter(APP);
+    await screen.findByText('Start');
+    expect(screen.queryByText('Levels')).toBeNull();
+  });
+
+  it('shows every level reached, finished ones and the next one, and nothing beyond', async () => {
+    await seedSave({ level: 4, highest: 4, placements: [] });
+    await renderRouter(APP);
+    await fireEvent.press(await screen.findByText('Levels'));
+    expect(await screen.findByText('3 finished. Tap one to play it again.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Level 1, finished')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Level 3, finished')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Level 4, next, in progress')).toBeOnTheScreen();
+    expect(screen.queryByTestId('level-5')).toBeNull();
+  });
+
+  it('replays a finished level from an empty board, marked as a replay', async () => {
+    await seedSave({ level: 4, highest: 4, placements: [] });
+    await renderRouter(APP, { initialUrl: '/levels' });
+    await fireEvent.press(await screen.findByTestId('level-2'));
+    expect(await screen.findByText('Level 2')).toBeOnTheScreen();
+    expect(screen.getByText('REPLAY')).toBeOnTheScreen();
+    await layoutBoard();
+    expect(screen.getByTestId('hook-0')).toHaveTextContent('empty');
+  });
+
+  it('keeps the unfinished board at the furthest level while replaying', async () => {
+    await seedSave({ level: 3, highest: 3, placements: [1, null, null] });
+    const p3 = generateLevel(3);
+    await renderRouter(APP, { initialUrl: '/levels' });
+    await fireEvent.press(await screen.findByTestId('level-1'));
+    await screen.findByText('Level 1');
+    await layoutBoard();
+    await solveThroughUi(generateLevel(1));
+    expect(await screen.findByText('Balanced')).toBeOnTheScreen();
+    expect(screen.getByText('Back to levels')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Continue · Level 3'));
+    expect(await screen.findByText('Level 3')).toBeOnTheScreen();
+    expect(screen.queryByText('REPLAY')).toBeNull();
+    await layoutBoard();
+    expect(screen.getByTestId('hook-0')).toHaveTextContent(`holds ${p3.tray[1]}`);
+    expect(useGame.getState().highest).toBe(3);
+  });
+
+  it('goes back to the grid after a replay', async () => {
+    await seedSave({ level: 3, highest: 3, placements: [] });
+    await renderRouter(APP, { initialUrl: '/levels' });
+    await fireEvent.press(await screen.findByTestId('level-1'));
+    await screen.findByText('Level 1');
+    await layoutBoard();
+    await solveThroughUi(generateLevel(1));
+    await fireEvent.press(await screen.findByText('Back to levels'));
+    expect(await screen.findByText('2 finished. Tap one to play it again.')).toBeOnTheScreen();
+  });
+
+  it('in development, can show and open levels not reached yet', async () => {
+    await seedSave({ level: 2, highest: 2, placements: [] });
+    await renderRouter(APP, { initialUrl: '/levels' });
+    expect(await screen.findByTestId('level-2')).toBeOnTheScreen();
+    expect(screen.queryByTestId('level-3')).toBeNull();
+    await fireEvent(screen.getByLabelText('Show levels not reached'), 'valueChange', true);
+    await fireEvent.press(await screen.findByTestId('level-3'));
+    expect(await screen.findByText('Level 3')).toBeOnTheScreen();
   });
 });
 

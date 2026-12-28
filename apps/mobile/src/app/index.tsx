@@ -13,7 +13,6 @@ import { colors } from '../theme';
  */
 export default function Home() {
   const hydrated = useHydrated();
-  const level = useGame((s) => s.level);
   const highest = useGame((s) => s.highest);
   const [art, setArt] = useState({ width: 0, height: 0 });
 
@@ -46,16 +45,28 @@ export default function Home() {
       <View style={styles.footer}>
         {hydrated ? (
           <Pressable
-            onPress={() => router.push('/play')}
+            onPress={() => {
+              // Continue always means the furthest level, even after a replay.
+              useGame.getState().playLevel(useGame.getState().highest);
+              router.push('/play');
+            }}
             style={({ pressed }) => [styles.play, pressed && styles.pressed]}
             accessibilityRole="button"
           >
-            <Text style={styles.playLabel}>{level === 1 ? 'Start' : `Continue · Level ${level}`}</Text>
+            <Text style={styles.playLabel}>{highest === 1 ? 'Start' : `Continue · Level ${highest}`}</Text>
           </Pressable>
         ) : (
           <ActivityIndicator color={colors.ink} />
         )}
-        <Text style={styles.best}>{highest > 1 ? `Furthest: level ${highest}` : ' '}</Text>
+        {highest > 1 ? (
+          <Pressable onPress={() => router.push('/levels')} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.best}>
+              Furthest: level {highest} · <Text style={styles.levelsLink}>Levels</Text>
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.best}> </Text>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -105,4 +116,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   playLabel: { color: colors.white, fontSize: 18, fontWeight: '700' },
   best: { color: colors.muted, fontSize: 14 },
+  levelsLink: { color: colors.ink, fontWeight: '700', textDecorationLine: 'underline' },
 });

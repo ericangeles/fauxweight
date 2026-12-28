@@ -23,6 +23,7 @@ costs. Each record is short and stands on its own.
 | [0013](0013-testing-strategy.md) | Testing strategy | Accepted |
 | [0014](0014-ci-branch-protection-and-dependency-policy.md) | CI, branch protection and dependency updates | Accepted |
 | [0015](0015-free-game-with-one-time-supporter-unlock.md) | Free game with a one-time Supporter unlock | Proposed |
+| [0016](0016-level-select-and-replay.md) | Level select and replay | Accepted |
 
 ## Statuses
 

@@ -43,7 +43,7 @@ describe('saving', () => {
     }
     await settle();
     const saved = await readSave();
-    expect(Object.keys(saved).sort()).toEqual(['highest', 'level', 'placements']);
+    expect(Object.keys(saved).sort()).toEqual(['furthestBoard', 'highest', 'level', 'placements']);
   });
 
   it('advances the level and the furthest level, and clears the board', async () => {
@@ -81,5 +81,50 @@ describe('reopening the app', () => {
     const p = generateLevel(1);
     useGame.getState().tapTray(p, 0);
     expect(useGame.getState().placements).toEqual([null, null]);
+  });
+});
+
+describe('replaying levels', () => {
+  it('opens a finished level empty and brings the furthest board back unchanged', async () => {
+    await seedSave({ level: 6, highest: 6, placements: [2, null, 0] });
+    useGame.getState().playLevel(3);
+    expect(useGame.getState()).toMatchObject({ level: 3, highest: 6, placements: [], furthestBoard: [2, null, 0] });
+    useGame.getState().playLevel(6);
+    expect(useGame.getState()).toMatchObject({ level: 6, placements: [2, null, 0] });
+  });
+
+  it('keeps the furthest board when hopping between replays', () => {
+    useGame.setState({ level: 6, highest: 6, placements: [1, 0], furthestBoard: [] });
+    useGame.getState().playLevel(2);
+    useGame.getState().playLevel(4);
+    expect(useGame.getState().furthestBoard).toEqual([1, 0]);
+    useGame.getState().playLevel(6);
+    expect(useGame.getState().placements).toEqual([1, 0]);
+  });
+
+  it('refuses levels not reached, and invalid input', () => {
+    useGame.setState({ level: 4, highest: 4, placements: [], furthestBoard: [] });
+    for (const bad of [5, 500, 0, -1, 2.5, Number.NaN]) useGame.getState().playLevel(bad);
+    expect(useGame.getState().level).toBe(4);
+  });
+
+  it('after a replay, Next goes forward without raising the furthest level', () => {
+    useGame.setState({ level: 4, highest: 6, placements: [], furthestBoard: [3] });
+    useGame.getState().nextLevel();
+    expect(useGame.getState()).toMatchObject({ level: 5, highest: 6, placements: [], furthestBoard: [3] });
+    useGame.getState().nextLevel();
+    expect(useGame.getState()).toMatchObject({ level: 6, highest: 6, placements: [3] });
+  });
+
+  it('saves the furthest board, so a replay survives the app closing', async () => {
+    await seedSave({ level: 6, highest: 6, placements: [2, 0] });
+    useGame.getState().playLevel(2);
+    await settle();
+    expect(await readSave()).toMatchObject({ level: 2, highest: 6, furthestBoard: [2, 0] });
+  });
+
+  it('in development, can open a level not reached and counts it as reached', () => {
+    useGame.getState().devPlayLevel(40);
+    expect(useGame.getState()).toMatchObject({ level: 40, highest: 40, placements: [] });
   });
 });

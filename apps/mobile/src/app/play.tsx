@@ -7,7 +7,7 @@ import { Board } from '../features/game/Board';
 import { coachMessage } from '../features/game/coach';
 import { haptic } from '../features/game/haptics';
 import { isComplete, sanitizePlacements, usedTray, weightsOf } from '../features/game/session';
-import { useGame, useHydrated } from '../features/game/store';
+import { isReplay, useGame, useHydrated } from '../features/game/store';
 import { Tray } from '../features/game/Tray';
 import { colors } from '../theme';
 
@@ -17,7 +17,9 @@ export default function Play() {
   const rawPlacements = useGame((s) => s.placements);
   const selected = useGame((s) => s.selected);
   const canUndo = useGame((s) => s.history.length > 0);
-  const { tapTray, tapHook, undo, reset, nextLevel } = useGame.getState();
+  const highest = useGame((s) => s.highest);
+  const replay = isReplay({ level, highest });
+  const { tapTray, tapHook, undo, reset, nextLevel, playLevel } = useGame.getState();
 
   const puzzle = useMemo(() => generateLevel(level), [level]);
   const placements = useMemo(() => sanitizePlacements(puzzle, rawPlacements), [puzzle, rawPlacements]);
@@ -54,7 +56,10 @@ export default function Play() {
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
           <Text style={styles.headerButton}>‹ Home</Text>
         </Pressable>
-        <Text style={styles.level}>Level {level}</Text>
+        <View style={styles.titleBlock}>
+          <Text style={styles.level}>Level {level}</Text>
+          {replay && <Text style={styles.replayTag}>REPLAY</Text>}
+        </View>
         {/* Balances the Back button so the title stays centred. */}
         <View style={styles.headerSpacer} />
       </View>
@@ -99,13 +104,32 @@ export default function Play() {
                 You found the {fakes === 1 ? 'fake' : `${fakes} fakes`}: {puzzle.decoys.join(', ')}
               </Text>
             )}
-            <Pressable
-              onPress={nextLevel}
-              style={({ pressed }) => [styles.next, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.nextLabel}>Next level</Text>
-            </Pressable>
+            {replay ? (
+              <View style={styles.solvedActions}>
+                <Pressable
+                  onPress={() => router.back()}
+                  style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.secondaryLabel}>Back to levels</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => playLevel(highest)}
+                  style={({ pressed }) => [styles.next, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.nextLabel}>Continue · Level {highest}</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                onPress={nextLevel}
+                style={({ pressed }) => [styles.next, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.nextLabel}>Next level</Text>
+              </Pressable>
+            )}
           </View>
         ) : (
           <>
@@ -166,6 +190,18 @@ const styles = StyleSheet.create({
   headerButton: { fontSize: 16, color: colors.ink, fontWeight: '600', width: 64 },
   disabled: { opacity: 0.3 },
   level: { fontSize: 17, fontWeight: '700', color: colors.ink },
+  titleBlock: { alignItems: 'center' },
+  replayTag: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5, color: colors.wood },
+  solvedActions: { flexDirection: 'row', gap: 10 },
+  secondary: {
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 26,
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.cardBorder,
+  },
+  secondaryLabel: { color: colors.ink, fontSize: 16, fontWeight: '700' },
   boardArea: { flex: 1, paddingHorizontal: 8 },
   bottom: { paddingHorizontal: 20, paddingBottom: 12, paddingTop: 4, gap: 12, minHeight: 150 },
   actions: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
