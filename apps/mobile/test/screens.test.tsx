@@ -10,6 +10,7 @@
 
 import { generateLevel } from '@fauxweight/engine';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { renderRouter } from 'expo-router/testing-library';
 import { useGame } from '../src/features/game/store';
@@ -67,6 +68,53 @@ describe('Home screen', () => {
     await fireEvent.press(await screen.findByText('Start'));
     expect(await screen.findByText('Level 1')).toBeOnTheScreen();
     expect(screen).toHavePathname('/play');
+  });
+});
+
+describe('Start over', () => {
+  it('is hidden for a new player', async () => {
+    await renderRouter(APP);
+    await screen.findByText('Start');
+    expect(screen.queryByText('Start over')).toBeNull();
+  });
+
+  it('asks first, and does nothing when cancelled', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await seedSave({ level: 6, highest: 9, placements: [] });
+    await renderRouter(APP);
+    await fireEvent.press(await screen.findByText('Start over'));
+    expect(alert).toHaveBeenCalledWith('Start over from level 1?', expect.stringMatching(/furthest level is kept/), expect.any(Array));
+    expect(useGame.getState().level).toBe(6);
+    alert.mockRestore();
+  });
+
+  it('goes back to level 1 once confirmed', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.style === 'destructive')?.onPress?.();
+    });
+    await seedSave({ level: 6, highest: 9, placements: [] });
+    await renderRouter(APP);
+    await fireEvent.press(await screen.findByText('Start over'));
+    expect(await screen.findByText('Start')).toBeOnTheScreen();
+    expect(screen.getByText('Furthest: level 9')).toBeOnTheScreen();
+    expect(screen.queryByText('Start over')).toBeNull();
+    alert.mockRestore();
+  });
+});
+
+describe('Developer level jump', () => {
+  it('opens any level straight away in development', async () => {
+    await renderRouter(APP);
+    await fireEvent.changeText(await screen.findByLabelText('Jump to level'), '21');
+    await fireEvent.press(screen.getByText('Go'));
+    expect(await screen.findByText('Level 21')).toBeOnTheScreen();
+  });
+
+  it('accepts digits only', async () => {
+    await renderRouter(APP);
+    const input = await screen.findByLabelText('Jump to level');
+    await fireEvent.changeText(input, '1a2-');
+    expect(input.props.value).toBe('12');
   });
 });
 

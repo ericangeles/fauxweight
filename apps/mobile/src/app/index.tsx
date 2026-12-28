@@ -1,11 +1,17 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState, type ComponentType } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGame, useHydrated } from '../features/game/store';
 import { MobileArt } from '../features/home/MobileArt';
 import { SHOWCASE_FAKE } from '../features/home/showcase';
 import { colors } from '../theme';
+
+// Loaded only in development. Production builds replace __DEV__ with false and
+// drop this require, so the shortcut's code never ships.
+const DevLevelJump: ComponentType | null = __DEV__
+  ? require('../features/home/DevLevelJump').DevLevelJump
+  : null;
 
 /**
  * Home: the name, one line of rules, and one picture that shows the whole
@@ -16,6 +22,12 @@ export default function Home() {
   const level = useGame((s) => s.level);
   const highest = useGame((s) => s.highest);
   const [art, setArt] = useState({ width: 0, height: 0 });
+
+  const confirmStartOver = () =>
+    Alert.alert('Start over from level 1?', 'Your furthest level is kept. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Start over', style: 'destructive', onPress: () => useGame.getState().startOver() },
+    ]);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -56,6 +68,12 @@ export default function Home() {
           <ActivityIndicator color={colors.ink} />
         )}
         <Text style={styles.best}>{highest > 1 ? `Furthest: level ${highest}` : ' '}</Text>
+        {hydrated && level > 1 && (
+          <Pressable onPress={confirmStartOver} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.startOver}>Start over</Text>
+          </Pressable>
+        )}
+        {DevLevelJump != null && hydrated && <DevLevelJump />}
       </View>
     </SafeAreaView>
   );
@@ -105,4 +123,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   playLabel: { color: colors.white, fontSize: 18, fontWeight: '700' },
   best: { color: colors.muted, fontSize: 14 },
+  startOver: { color: colors.muted, fontSize: 14, textDecorationLine: 'underline' },
 });

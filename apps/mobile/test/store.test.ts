@@ -83,3 +83,27 @@ describe('reopening the app', () => {
     expect(useGame.getState().placements).toEqual([null, null]);
   });
 });
+
+describe('start over', () => {
+  it('returns to level 1 with an empty board and keeps the furthest level', async () => {
+    await seedSave({ level: 9, highest: 12, placements: [0, 1] });
+    useGame.getState().startOver();
+    await settle();
+    expect(useGame.getState()).toMatchObject({ level: 1, highest: 12, placements: [], history: [] });
+    expect(await readSave()).toMatchObject({ level: 1, highest: 12, placements: [] });
+  });
+});
+
+describe('developer level jump', () => {
+  it('goes to a valid level and raises the furthest level if needed', () => {
+    useGame.getState().goToLevel(21);
+    expect(useGame.getState()).toMatchObject({ level: 21, highest: 21, placements: [] });
+    useGame.getState().goToLevel(5);
+    expect(useGame.getState()).toMatchObject({ level: 5, highest: 21 });
+  });
+
+  it('ignores invalid levels', () => {
+    for (const bad of [0, -3, 2.5, Number.NaN, 1_000_001]) useGame.getState().goToLevel(bad);
+    expect(useGame.getState().level).toBe(1);
+  });
+});
