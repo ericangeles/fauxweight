@@ -17,6 +17,11 @@ const ROW_HEIGHT = 84;
 /** Development only: how many unreached levels the "show more" switch adds. */
 const DEV_EXTRA_LEVELS = 100;
 
+/** Row to open at: two rows above the furthest level, so it shows with context. */
+export function levelsInitialRow(highest: number): number {
+  return Math.max(0, Math.floor((highest - 1) / COLUMNS) - 2);
+}
+
 export default function Levels() {
   const hydrated = useHydrated();
   const highest = useGame((s) => s.highest);
@@ -25,7 +30,6 @@ export default function Levels() {
 
   const count = highest + (__DEV__ && showLocked ? DEV_EXTRA_LEVELS : 0);
   const levels = useMemo(() => Array.from({ length: count }, (_, i) => i + 1), [count]);
-  const currentRow = Math.floor((highest - 1) / COLUMNS);
 
   const open = (level: number) => {
     haptic('pick');
@@ -58,8 +62,9 @@ export default function Levels() {
         numColumns={COLUMNS}
         contentContainerStyle={styles.grid}
         columnWrapperStyle={styles.row}
-        getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * Math.floor(index / COLUMNS), index })}
-        initialScrollIndex={Math.max(0, (currentRow - 2) * COLUMNS)}
+        // With numColumns, FlatList's indexes count rows, not tiles.
+        getItemLayout={(_, row) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * row, index: row })}
+        initialScrollIndex={levelsInitialRow(highest)}
         renderItem={({ item }) => (
           <LevelTile level={item} highest={highest} playing={item === playing} onPress={() => open(item)} />
         )}

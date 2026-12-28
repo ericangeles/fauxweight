@@ -130,6 +130,18 @@ describe('Levels and replay', () => {
     expect(await screen.findByText('2 finished. Tap one to play it again.')).toBeOnTheScreen();
   });
 
+  it('opens far into the grid without an invalid scroll position', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const warned = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await seedSave({ level: 33, highest: 33, placements: [] });
+    await renderRouter(APP, { initialUrl: '/levels' });
+    expect(await screen.findByTestId('level-33')).toBeOnTheScreen();
+    const messages = [...logged.mock.calls, ...warned.mock.calls].map((c) => String(c[0]));
+    expect(messages.filter((m) => m.includes('initialScrollIndex'))).toEqual([]);
+    logged.mockRestore();
+    warned.mockRestore();
+  });
+
   it('in development, can show and open levels not reached yet', async () => {
     await seedSave({ level: 2, highest: 2, placements: [] });
     await renderRouter(APP, { initialUrl: '/levels' });

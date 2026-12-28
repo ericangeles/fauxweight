@@ -128,3 +128,18 @@ describe('replaying levels', () => {
     expect(useGame.getState()).toMatchObject({ level: 40, highest: 40, placements: [] });
   });
 });
+
+describe('Levels grid scrolling', () => {
+  // FlatList with columns counts rows: the opening row must exist in the list.
+  it('opens on a row that exists, near the furthest level', () => {
+    const { levelsInitialRow } = require('../src/app/levels') as typeof import('../src/app/levels');
+    const rows = (highest: number) => Math.ceil(highest / 5);
+    for (const highest of [1, 4, 5, 6, 11, 33, 34, 35, 999, 10_000]) {
+      const row = levelsInitialRow(highest);
+      expect(row).toBeGreaterThanOrEqual(0);
+      expect(row).toBeLessThan(rows(highest));
+    }
+    expect(levelsInitialRow(33)).toBe(4); // furthest level 33 is in row 6
+    expect(levelsInitialRow(5)).toBe(0);
+  });
+});
