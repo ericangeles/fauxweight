@@ -148,8 +148,15 @@ describe('Levels and replay', () => {
     expect(await screen.findByTestId('level-2')).toBeOnTheScreen();
     expect(screen.queryByTestId('level-3')).toBeNull();
     await fireEvent(screen.getByLabelText('Show levels not reached'), 'valueChange', true);
-    await fireEvent.press(await screen.findByTestId('level-3'));
-    expect(await screen.findByText('Level 3')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByTestId('level-6'));
+    expect(await screen.findByText('Level 6')).toBeOnTheScreen();
+    expect(screen.getByText('DEV PREVIEW')).toBeOnTheScreen();
+
+    // The skipped levels are not finished, and Continue still means level 2.
+    expect(useGame.getState().highest).toBe(2);
+    await fireEvent.press(screen.getByLabelText('Back'));
+    expect(await screen.findByText('1 finished. Tap one to play it again.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Level 3, not reached')).toBeOnTheScreen();
   });
 });
 

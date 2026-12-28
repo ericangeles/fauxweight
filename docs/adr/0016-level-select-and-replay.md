@@ -27,8 +27,12 @@ player feature in all but name.
 - **Start over and the typed jump were dropped.** Replaying level 1 does what
   Start over did.
 - **Development only:** a switch on the Levels screen shows the next 100 levels
-  not reached, for testing. It is inside a `__DEV__` branch, which production
-  builds remove.
+  not reached, for testing. Opening one is a **preview**, labelled "DEV
+  PREVIEW": it never changes the furthest level, so the levels skipped over
+  stay unfinished, and Continue still opens the real furthest level with its
+  board. An earlier version counted the previewed level as reached, which
+  marked every skipped level finished. The switch is inside a `__DEV__`
+  branch, which production builds remove.
 
 ## Alternatives considered
 

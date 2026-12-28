@@ -38,13 +38,21 @@ interface GameState {
    * Anything else is ignored.
    */
   playLevel(level: number): void;
-  /** Development only: opens any level, even one not reached yet. */
+  /**
+   * Development only: previews any level, even one not reached yet. A preview
+   * never changes the furthest level, so skipped levels stay unfinished.
+   */
   devPlayLevel(level: number): void;
 }
 
 /** Whether `level` is a finished level being replayed. */
 export function isReplay(s: { level: number; highest: number }): boolean {
   return s.level < s.highest;
+}
+
+/** Whether `level` is a development preview of a level not reached yet. */
+export function isPreview(s: { level: number; highest: number }): boolean {
+  return s.level > s.highest;
 }
 
 export const useGame = create<GameState>()(
@@ -80,6 +88,11 @@ export const useGame = create<GameState>()(
             get().playLevel(level + 1);
             return;
           }
+          if (level > highest) {
+            // Finishing a development preview: preview the next one, progress untouched.
+            get().devPlayLevel(level + 1);
+            return;
+          }
           set({ level: level + 1, highest: level + 1, placements: [], furthestBoard: [], selected: null, history: [] });
         },
         playLevel: (target) => {
@@ -97,12 +110,15 @@ export const useGame = create<GameState>()(
         },
         devPlayLevel: (target) => {
           if (!Number.isInteger(target) || target < 1) return;
-          if (target <= get().highest) {
+          const { level, highest, placements, furthestBoard } = get();
+          if (target <= highest) {
             get().playLevel(target);
             return;
           }
-          // Treat it as reached, as if the player had played up to it.
-          set({ level: target, highest: target, placements: [], furthestBoard: [], selected: null, history: [] });
+          // A preview: the furthest level and its board stay exactly as they were,
+          // so the levels skipped over are not marked finished.
+          const saved = level === highest ? placements : furthestBoard;
+          set({ level: target, placements: [], furthestBoard: saved, selected: null, history: [] });
         },
       };
     },

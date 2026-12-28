@@ -7,7 +7,7 @@ import { Board } from '../features/game/Board';
 import { coachMessage } from '../features/game/coach';
 import { haptic } from '../features/game/haptics';
 import { isComplete, sanitizePlacements, usedTray, weightsOf } from '../features/game/session';
-import { isReplay, useGame, useHydrated } from '../features/game/store';
+import { isPreview, isReplay, useGame, useHydrated } from '../features/game/store';
 import { Tray } from '../features/game/Tray';
 import { colors } from '../theme';
 
@@ -19,6 +19,9 @@ export default function Play() {
   const canUndo = useGame((s) => s.history.length > 0);
   const highest = useGame((s) => s.highest);
   const replay = isReplay({ level, highest });
+  const preview = isPreview({ level, highest });
+  /** Away from the furthest level: a replay, or a development preview. */
+  const away = replay || preview;
   const { tapTray, tapHook, undo, reset, nextLevel, playLevel } = useGame.getState();
 
   const puzzle = useMemo(() => generateLevel(level), [level]);
@@ -59,6 +62,7 @@ export default function Play() {
         <View style={styles.titleBlock}>
           <Text style={styles.level}>Level {level}</Text>
           {replay && <Text style={styles.replayTag}>REPLAY</Text>}
+          {preview && <Text style={styles.previewTag}>DEV PREVIEW</Text>}
         </View>
         {/* Balances the Back button so the title stays centred. */}
         <View style={styles.headerSpacer} />
@@ -104,7 +108,7 @@ export default function Play() {
                 You found the {fakes === 1 ? 'fake' : `${fakes} fakes`}: {puzzle.decoys.join(', ')}
               </Text>
             )}
-            {replay ? (
+            {away ? (
               <View style={styles.solvedActions}>
                 <Pressable
                   onPress={() => router.back()}
@@ -192,6 +196,7 @@ const styles = StyleSheet.create({
   level: { fontSize: 17, fontWeight: '700', color: colors.ink },
   titleBlock: { alignItems: 'center' },
   replayTag: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5, color: colors.wood },
+  previewTag: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5, color: colors.unbalanced },
   solvedActions: { flexDirection: 'row', gap: 10 },
   secondary: {
     paddingVertical: 14,

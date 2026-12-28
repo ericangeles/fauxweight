@@ -123,9 +123,18 @@ describe('replaying levels', () => {
     expect(await readSave()).toMatchObject({ level: 2, highest: 6, furthestBoard: [2, 0] });
   });
 
-  it('in development, can open a level not reached and counts it as reached', () => {
+  it('in development, previews a level not reached without finishing the ones skipped', () => {
+    useGame.setState({ level: 6, highest: 6, placements: [2, 0], furthestBoard: [] });
     useGame.getState().devPlayLevel(40);
-    expect(useGame.getState()).toMatchObject({ level: 40, highest: 40, placements: [] });
+    expect(useGame.getState()).toMatchObject({ level: 40, highest: 6, placements: [], furthestBoard: [2, 0] });
+
+    // Solving the preview moves to the next preview, still without progress.
+    useGame.getState().nextLevel();
+    expect(useGame.getState()).toMatchObject({ level: 41, highest: 6 });
+
+    // Continue brings back the real furthest level, board intact.
+    useGame.getState().playLevel(6);
+    expect(useGame.getState()).toMatchObject({ level: 6, highest: 6, placements: [2, 0] });
   });
 });
 
